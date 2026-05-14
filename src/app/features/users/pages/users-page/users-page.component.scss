@@ -5,6 +5,7 @@
 .users-page {
   max-width: 1080px;
   margin: 0 auto;
+  position: relative;
 
   &__header {
     display: block;
@@ -36,6 +37,23 @@
     margin-top: 16px;
   }
 
+  &__card-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+  }
+
+  &__card-link:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--accent-color) 42%, #fff);
+    outline-offset: 4px;
+    border-radius: 16px;
+  }
+
+  &__card-link--active .users-page__card {
+    border-color: color-mix(in srgb, var(--accent-color) 35%, #fff);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--accent-color) 20%, transparent);
+  }
+
   &__card {
     border: 1px solid var(--border-color);
     border-radius: 14px;
@@ -47,6 +65,11 @@
     grid-template-columns: auto 1fr;
     align-items: start;
     margin-bottom: 12px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  &__card:hover {
+    border-color: color-mix(in srgb, var(--accent-color) 28%, #fff);
   }
 
   &__avatar {
@@ -69,5 +92,35 @@
     margin: 4px 0 0;
     color: var(--text-muted-color);
     font-size: 15px;
+  }
+
+  &__overlay {
+    position: fixed;
+    inset: 0;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    background: rgba(14, 20, 28, 0.46);
+    z-index: 50;
+    cursor: pointer;
+  }
+
+  &__drawer {
+    position: fixed;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 60;
+    animation: users-page-slide-in 0.24s ease-out;
+  }
+}
+
+@keyframes users-page-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+
+  to {
+    transform: translateX(0);
   }
 }

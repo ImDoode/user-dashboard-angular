@@ -1,0 +1,56 @@
+<aside class="user-details-drawer" aria-labelledby="user-details-title">
+  @if (loading()) {
+    <p class="user-details-drawer__state">Загрузка данных пользователя...</p>
+  } @else if (errorMessage(); as error) {
+    <p class="user-details-drawer__state user-details-drawer__state--error" role="alert">{{ error }}</p>
+  } @else if (user(); as selectedUser) {
+    <header class="user-details-drawer__header">
+      <h2 id="user-details-title" class="user-details-drawer__title">
+        {{ selectedUser.firstName }} {{ selectedUser.lastName }}
+      </h2>
+      <a class="user-details-drawer__close" [routerLink]="['/dashboard/users']" aria-label="Закрыть детали пользователя">
+        Закрыть
+      </a>
+    </header>
+
+    <img
+      class="user-details-drawer__avatar"
+      [src]="selectedUser.image"
+      [alt]="selectedUser.firstName + ' ' + selectedUser.lastName"
+    />
+
+    <dl class="user-details-drawer__details">
+      <div class="user-details-drawer__row">
+        <dt>Email</dt>
+        <dd>{{ selectedUser.email }}</dd>
+      </div>
+      <div class="user-details-drawer__row">
+        <dt>Телефон</dt>
+        <dd>{{ selectedUser.phone }}</dd>
+      </div>
+      <div class="user-details-drawer__row">
+        <dt>Роль</dt>
+        <dd>{{ selectedUser.role }}</dd>
+      </div>
+      <div class="user-details-drawer__row">
+        <dt>Компания</dt>
+        <dd>{{ selectedUser.company.name }} · {{ selectedUser.company.title }}</dd>
+      </div>
+      <div class="user-details-drawer__row">
+        <dt>Адрес</dt>
+        <dd>
+          {{ selectedUser.address.address }}, {{ selectedUser.address.city }},
+          {{ selectedUser.address.stateCode }} {{ selectedUser.address.postalCode }}
+        </dd>
+      </div>
+      <div class="user-details-drawer__row">
+        <dt>Возраст</dt>
+        <dd>{{ selectedUser.age }}</dd>
+      </div>
+      <div class="user-details-drawer__row">
+        <dt>Университет</dt>
+        <dd>{{ selectedUser.university }}</dd>
+      </div>
+    </dl>
+  }
+</aside>

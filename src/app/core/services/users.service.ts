@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { UsersResponse } from '../models/user.models';
+import { User, UsersResponse } from '../models/user.models';
 
 const USERS_URL = 'https://dummyjson.com/users';
 
@@ -19,5 +19,9 @@ export class UsersService {
         skip
       }
     });
+  }
+
+  getUserById(id: number): Observable<User> {
+    return this.http.get<User>(`${USERS_URL}/${id}`);
   }
 }

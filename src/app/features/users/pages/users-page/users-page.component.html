@@ -10,14 +10,21 @@
     <p class="users-page__state users-page__state--error" role="alert">{{ error }}</p>
     } @else {
     <cdk-virtual-scroll-viewport scrollWindow [itemSize]="itemSize" class="users-page__list">
-        <article *cdkVirtualFor="let user of users(); trackBy: trackByUserId" class="users-page__card">
-            <img class="users-page__avatar" [src]="user.image" [alt]="user.firstName + ' ' + user.lastName"/>
-            <div class="users-page__card-content">
-                <h2 class="users-page__card-name">{{ user.firstName }} {{ user.lastName }}</h2>
-                <p class="users-page__card-text">{{ user.email }}</p>
-                <p class="users-page__card-text">{{ user.company.name }} · {{ user.company.title }}</p>
-            </div>
-        </article>
+        <a
+            *cdkVirtualFor="let user of users(); trackBy: trackByUserId"
+            class="users-page__card-link"
+            [routerLink]="[user.id]"
+            [class.users-page__card-link--active]="openedUserId() === user.id"
+        >
+            <article class="users-page__card">
+                <img class="users-page__avatar" [src]="user.image" [alt]="user.firstName + ' ' + user.lastName"/>
+                <div class="users-page__card-content">
+                    <h2 class="users-page__card-name">{{ user.firstName }} {{ user.lastName }}</h2>
+                    <p class="users-page__card-text">{{ user.email }}</p>
+                    <p class="users-page__card-text">{{ user.company.name }} · {{ user.company.title }}</p>
+                </div>
+            </article>
+        </a>
     </cdk-virtual-scroll-viewport>
 
     @if (loadingMore()) {
@@ -27,5 +34,17 @@
     @if (loadMoreErrorMessage(); as error) {
     <p class="users-page__state users-page__state--error" role="alert">{{ error }}</p>
     }
+    }
+
+    @if (isDetailsOpen()) {
+    <button
+        type="button"
+        class="users-page__overlay"
+        (click)="closeDetails()"
+        aria-label="Закрыть карточку пользователя"
+    ></button>
+    <div class="users-page__drawer" role="dialog" aria-modal="true" aria-label="Детали пользователя">
+        <router-outlet />
+    </div>
     }
 </section>
