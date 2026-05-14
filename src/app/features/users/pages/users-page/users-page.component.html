@@ -9,19 +9,16 @@
     } @else if (errorMessage(); as error) {
     <p class="users-page__state users-page__state--error" role="alert">{{ error }}</p>
     } @else {
-    <div class="users-page__list">
-        @for (user of users(); track user.id) {
-        <article class="users-page__card">
-            <img class="users-page__avatar" [src]="user.image" [alt]="user.firstName + ' ' + user.lastName" width="56"
-                height="56" />
+    <cdk-virtual-scroll-viewport scrollWindow [itemSize]="itemSize" class="users-page__list">
+        <article *cdkVirtualFor="let user of users(); trackBy: trackByUserId" class="users-page__card">
+            <img class="users-page__avatar" [src]="user.image" [alt]="user.firstName + ' ' + user.lastName"/>
             <div class="users-page__card-content">
                 <h2 class="users-page__card-name">{{ user.firstName }} {{ user.lastName }}</h2>
                 <p class="users-page__card-text">{{ user.email }}</p>
                 <p class="users-page__card-text">{{ user.company.name }} · {{ user.company.title }}</p>
             </div>
         </article>
-        }
-    </div>
+    </cdk-virtual-scroll-viewport>
 
     @if (loadingMore()) {
     <p class="users-page__state">Загружаем ещё пользователей...</p>

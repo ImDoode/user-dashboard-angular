@@ -6,6 +6,7 @@ import {
   signal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ScrollingModule } from '@angular/cdk/scrolling';
 import { auditTime, fromEvent } from 'rxjs';
 
 import { User } from '../../../../core/models/user.models';
@@ -13,9 +14,11 @@ import { UsersService } from '../../../../core/services/users.service';
 
 const PAGE_SIZE = 14;
 const LOAD_MORE_THRESHOLD_PX = 240;
+const ITEM_SIZE_PX = 110;
 
 @Component({
   selector: 'app-users-page',
+  imports: [ScrollingModule],
   templateUrl: './users-page.component.html',
   styleUrl: './users-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -25,6 +28,7 @@ export class UsersPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private nextSkip = 0;
 
+  readonly itemSize = ITEM_SIZE_PX;
   readonly users = signal<User[]>([]);
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -114,9 +118,9 @@ export class UsersPageComponent {
           this.total.set(response.total);
           this.nextSkip = response.skip + response.limit;
           this.loadingMore.set(false);
-          queueMicrotask(() => {
+          setTimeout(() => {
             this.tryLoadNextPage();
-          });
+          }, 0);
         },
         error: () => {
           this.loadMoreErrorMessage.set('Не удалось догрузить список пользователей.');
