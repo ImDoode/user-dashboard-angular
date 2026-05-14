@@ -1,0 +1,22 @@
+<div class="dashboard-layout">
+  <header class="dashboard-layout__header">
+    <a class="dashboard-layout__brand" routerLink="/dashboard/users">Панель пользователей</a>
+
+    <div class="dashboard-layout__meta">
+      <p class="dashboard-layout__username">
+        @if (currentSession(); as session) {
+          {{ session.firstName }} {{ session.lastName }}
+        } @else {
+          Пользователь
+        }
+      </p>
+      <button type="button" class="dashboard-layout__logout" (click)="logout()">
+        Выйти
+      </button>
+    </div>
+  </header>
+
+  <main class="dashboard-layout__main">
+    <router-outlet />
+  </main>
+</div>

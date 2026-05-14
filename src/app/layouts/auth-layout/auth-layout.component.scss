@@ -1,0 +1,27 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+.auth-layout {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+
+  &__background {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 20% 10%, color-mix(in srgb, var(--accent-color) 18%, transparent) 0 32%, transparent 45%),
+      radial-gradient(circle at 82% 90%, color-mix(in srgb, var(--subaccent-color) 14%, transparent) 0 36%, transparent 55%),
+      linear-gradient(160deg, var(--bg-color), #f1f7f5);
+  }
+
+  &__content {
+    position: relative;
+    width: min(460px, 100%);
+  }
+}

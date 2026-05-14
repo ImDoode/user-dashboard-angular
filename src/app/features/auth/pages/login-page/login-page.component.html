@@ -1,0 +1,34 @@
+<article class="login-card" aria-labelledby="login-title">
+  <header class="login-card__header">
+    <h1 id="login-title" class="login-card__title">Юзер Дашборд</h1>
+    <p class="login-card__description">Введите данные для входа, чтобы открыть защищенный список пользователей.</p>
+  </header>
+
+  <form class="login-card__form" [formGroup]="form" (ngSubmit)="login()" novalidate>
+    <label class="login-card__field">
+      <span class="login-card__field-label">Логин</span>
+      <input class="login-card__field-input" type="text" formControlName="username" autocomplete="username" />
+    </label>
+
+    <label class="login-card__field">
+      <span class="login-card__field-label">Пароль</span>
+      <input class="login-card__field-input" type="password" formControlName="password" autocomplete="current-password" />
+    </label>
+
+    @if (errorMessage(); as message) {
+      <p class="login-card__error" role="alert">{{ message }}</p>
+    }
+
+    <button class="login-card__submit" type="submit" [disabled]="submitting()">
+      @if (submitting()) {
+        Выполняем вход...
+      } @else {
+        Войти
+      }
+    </button>
+  </form>
+
+  <footer class="login-card__footer">
+    Демо-доступ: <strong class="login-card__credentials">emilys / emilyspass</strong>
+  </footer>
+</article>

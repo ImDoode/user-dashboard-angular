@@ -1,0 +1,34 @@
+<section class="users-page" aria-labelledby="users-title">
+    <header class="users-page__header">
+        <h1 id="users-title" class="users-page__title">Пользователи</h1>
+        <p class="users-page__subtitle">Защищенная страница со списком пользователей из DummyJSON API</p>
+    </header>
+
+    @if (loading()) {
+    <p class="users-page__state">Загрузка пользователей...</p>
+    } @else if (errorMessage(); as error) {
+    <p class="users-page__state users-page__state--error" role="alert">{{ error }}</p>
+    } @else {
+    <div class="users-page__list">
+        @for (user of users(); track user.id) {
+        <article class="users-page__card">
+            <img class="users-page__avatar" [src]="user.image" [alt]="user.firstName + ' ' + user.lastName" width="56"
+                height="56" />
+            <div class="users-page__card-content">
+                <h2 class="users-page__card-name">{{ user.firstName }} {{ user.lastName }}</h2>
+                <p class="users-page__card-text">{{ user.email }}</p>
+                <p class="users-page__card-text">{{ user.company.name }} · {{ user.company.title }}</p>
+            </div>
+        </article>
+        }
+    </div>
+
+    @if (loadingMore()) {
+    <p class="users-page__state">Загружаем ещё пользователей...</p>
+    }
+
+    @if (loadMoreErrorMessage(); as error) {
+    <p class="users-page__state users-page__state--error" role="alert">{{ error }}</p>
+    }
+    }
+</section>
