@@ -3,6 +3,7 @@
 Тестовое Angular-приложение с авторизацией и защищенным dashboard-разделом для работы со списком пользователей из DummyJSON API.
 
 Репозиторий: [ImDoode/user-dashboard-angular](https://github.com/ImDoode/user-dashboard-angular)
+Демо: [user-dashboard-angular на GitHub Pages](https://imdoode.github.io/user-dashboard-angular/)
 
 Проект решает две основные задачи:
 - авторизация пользователя и хранение сессии на клиенте;
