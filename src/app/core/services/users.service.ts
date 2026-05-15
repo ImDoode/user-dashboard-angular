@@ -1,27 +1,134 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { EMPTY, Observable, catchError, expand, map, reduce, shareReplay, throwError } from 'rxjs';
 
+import { environment } from '../../../environments/environment';
 import { User, UsersResponse } from '../models/user.models';
+import { USERS_SERVICE_CONSTANTS } from '../../features/users/constants/users.constants';
 
-const USERS_URL = 'https://dummyjson.com/users';
+interface CachedUsersListEntry {
+  value$: Observable<User[]>;
+  expiresAt: number;
+}
 
 @Injectable({
   providedIn: 'root'
 })
 export class UsersService {
   private readonly http = inject(HttpClient);
+  private readonly usersListCache = new Map<string, CachedUsersListEntry>();
+  private readonly baseUrl = `${environment.api.baseUrl}${environment.api.endpoints.users.list}`;
+  private readonly searchUrl = `${environment.api.baseUrl}${environment.api.endpoints.users.search}`;
+  private readonly filterUrl = `${environment.api.baseUrl}${environment.api.endpoints.users.filter}`;
+  private readonly usersSelectFields = 'id,firstName,lastName,age,email,gender,address,company';
+  private readonly userDetailsSelectFields =
+    'id,firstName,lastName,image,email,phone,role,company,address,age,university';
 
   getUsers(limit: number, skip: number): Observable<UsersResponse> {
-    return this.http.get<UsersResponse>(USERS_URL, {
+    return this.http.get<UsersResponse>(this.baseUrl, {
       params: {
         limit,
-        skip
+        skip,
+        select: this.usersSelectFields
       }
     });
   }
 
+  searchUsers(query: string, limit: number, skip: number): Observable<UsersResponse> {
+    return this.http.get<UsersResponse>(this.searchUrl, {
+      params: {
+        q: query,
+        limit,
+        skip,
+        select: this.usersSelectFields
+      }
+    });
+  }
+
+  filterUsers(key: string, value: string, limit: number, skip: number): Observable<UsersResponse> {
+    return this.http.get<UsersResponse>(this.filterUrl, {
+      params: {
+        key,
+        value,
+        limit,
+        skip,
+        select: this.usersSelectFields
+      }
+    });
+  }
+
+  getAllUsersList(): Observable<User[]> {
+    return this.getCachedUsersList('all-users', () =>
+      this.collectAllPages((limit, skip) => this.getUsers(limit, skip))
+    );
+  }
+
+  searchAllUsers(query: string): Observable<User[]> {
+    const normalizedQuery = query.trim();
+
+    return this.getCachedUsersList(`search:${normalizedQuery}`, () =>
+      this.collectAllPages((limit, skip) => this.searchUsers(normalizedQuery, limit, skip))
+    );
+  }
+
+  filterAllUsers(key: string, value: string): Observable<User[]> {
+    const normalizedValue = value.trim();
+
+    return this.getCachedUsersList(`filter:${key}:${normalizedValue}`, () =>
+      this.collectAllPages((limit, skip) => this.filterUsers(key, normalizedValue, limit, skip))
+    );
+  }
+
   getUserById(id: number): Observable<User> {
-    return this.http.get<User>(`${USERS_URL}/${id}`);
+    return this.http.get<User>(`${this.baseUrl}/${id}`, {
+      params: {
+        select: this.userDetailsSelectFields
+      }
+    });
+  }
+
+  private collectAllPages(
+    requestPage: (limit: number, skip: number) => Observable<UsersResponse>
+  ): Observable<User[]> {
+    return requestPage(USERS_SERVICE_CONSTANTS.PAGE_SIZE, 0).pipe(
+      expand((response) => {
+        const nextSkip = response.skip + response.limit;
+
+        if (nextSkip >= response.total) {
+          return EMPTY;
+        }
+
+        return requestPage(USERS_SERVICE_CONSTANTS.PAGE_SIZE, nextSkip);
+      }),
+      map((response) => response.users),
+      reduce((allUsers, usersPage) => [...allUsers, ...usersPage], [] as User[])
+    );
+  }
+
+  private getCachedUsersList(cacheKey: string, requestFactory: () => Observable<User[]>): Observable<User[]> {
+    const now = Date.now();
+    const cachedEntry = this.usersListCache.get(cacheKey);
+
+    if (cachedEntry && cachedEntry.expiresAt > now) {
+      return cachedEntry.value$;
+    }
+
+    this.usersListCache.delete(cacheKey);
+
+    const value$ = requestFactory().pipe(
+      shareReplay(1),
+      catchError((error) => {
+        this.usersListCache.delete(cacheKey);
+
+        return throwError(() => error);
+      })
+    );
+
+    this.usersListCache.set(cacheKey, {
+      value$,
+      expiresAt: now + USERS_SERVICE_CONSTANTS.CACHE_TTL_MS
+    });
+
+    return value$;
   }
 }

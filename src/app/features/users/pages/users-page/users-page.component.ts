@@ -8,19 +8,50 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ScrollingModule } from '@angular/cdk/scrolling';
-import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { auditTime, filter, fromEvent } from 'rxjs';
+import {
+  ActivatedRoute,
+  NavigationEnd,
+  ParamMap,
+  Router,
+  RouterLink,
+  RouterOutlet
+} from '@angular/router';
+import {
+  EMPTY,
+  Observable,
+  of,
+  auditTime,
+  catchError,
+  combineLatest,
+  distinctUntilChanged,
+  filter,
+  fromEvent,
+  map,
+  switchMap,
+  tap
+} from 'rxjs';
 
+import { UsersFilters } from '../../components/users-filters/users-filters.model';
+import { UsersFiltersComponent } from '../../components/users-filters/users-filters.component';
 import { User } from '../../../../core/models/user.models';
 import { UsersService } from '../../../../core/services/users.service';
-
-const PAGE_SIZE = 14;
-const LOAD_MORE_THRESHOLD_PX = 240;
-const ITEM_SIZE_PX = 110;
+import {
+  USERS_PAGE_CONSTANTS,
+  FILTER_ERROR_MESSAGES,
+  USERS_FILTER_CONFIG,
+  USERS_FILTER_FIELDS
+} from '../../constants/users.constants';
+import {
+  areFiltersEqual,
+  buildActiveFilters,
+  intersectUsersByIds,
+  normalizeFilterValue,
+  normalizeQueryParam
+} from '../../utils/filter.utils';
 
 @Component({
   selector: 'app-users-page',
-  imports: [ScrollingModule, RouterLink, RouterOutlet],
+  imports: [ScrollingModule, UsersFiltersComponent, RouterLink, RouterOutlet],
   templateUrl: './users-page.component.html',
   styleUrl: './users-page.component.scss',
   host: {
@@ -35,7 +66,7 @@ export class UsersPageComponent {
   private readonly route = inject(ActivatedRoute);
   private nextSkip = 0;
 
-  readonly itemSize = ITEM_SIZE_PX;
+  readonly itemSize = USERS_PAGE_CONSTANTS.ITEM_SIZE_PX;
   readonly users = signal<User[]>([]);
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -43,12 +74,14 @@ export class UsersPageComponent {
   readonly loadMoreErrorMessage = signal<string | null>(null);
   readonly total = signal(0);
   readonly openedUserId = signal<number | null>(null);
+  readonly activeFilters = signal<UsersFilters | null>(null);
   readonly isDetailsOpen = computed(() => this.openedUserId() !== null);
+  readonly hasActiveFilters = computed(() => this.activeFilters() !== null);
 
   constructor() {
     this.setupScrollListener();
     this.setupOpenedUserListener();
-    this.loadInitialUsers();
+    this.setupFiltersFromUrl();
   }
 
   trackByUserId(_: number, user: User): number {
@@ -56,7 +89,15 @@ export class UsersPageComponent {
   }
 
   closeDetails(): void {
-    this.router.navigate(['/dashboard/users']);
+    this.router.navigate(['/dashboard/users'], { queryParamsHandling: 'preserve' });
+  }
+
+  applyFilters(filters: UsersFilters | null): void {
+    this.updateFiltersInUrl(filters);
+  }
+
+  resetFilters(): void {
+    this.updateFiltersInUrl(null);
   }
 
   onEscapeKeydown(): void {
@@ -99,32 +140,53 @@ export class UsersPageComponent {
     this.openedUserId.set(Number.isFinite(userId) ? userId : null);
   }
 
-  private loadInitialUsers(): void {
-    this.loading.set(true);
-    this.errorMessage.set(null);
-    this.loadMoreErrorMessage.set(null);
-
-    this.usersService
-      .getUsers(PAGE_SIZE, 0)
+  private setupFiltersFromUrl(): void {
+    this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (response) => {
-          this.users.set(response.users);
-          this.total.set(response.total);
-          this.nextSkip = response.skip + response.limit;
-          this.loading.set(false);
+      .pipe(
+        map((params) => this.getFiltersFromQueryParams(params)),
+        distinctUntilChanged((first, second) => areFiltersEqual(first, second)),
+        tap((filters) => {
+          this.activeFilters.set(filters);
+          this.loading.set(true);
+          this.loadingMore.set(false);
+          this.errorMessage.set(null);
+          this.loadMoreErrorMessage.set(null);
+        }),
+        switchMap((filters) =>
+          this.loadUsersForFilters(filters).pipe(
+            catchError(() => {
+              this.errorMessage.set(
+                filters
+                  ? FILTER_ERROR_MESSAGES.LOAD_USERS_FILTERED
+                  : FILTER_ERROR_MESSAGES.LOAD_USERS
+              );
+              this.loading.set(false);
+
+              return EMPTY;
+            })
+          )
+        )
+      )
+      .subscribe((result) => {
+        this.users.set(result.users);
+        this.total.set(result.total);
+        this.nextSkip = result.nextSkip;
+        this.loading.set(false);
+
+        if (result.shouldTryLoadMore) {
           queueMicrotask(() => {
             this.tryLoadNextPage();
           });
-        },
-        error: () => {
-          this.errorMessage.set('Не удалось загрузить список пользователей.');
-          this.loading.set(false);
         }
       });
   }
 
   private tryLoadNextPage(): void {
+    if (this.hasActiveFilters()) {
+      return;
+    }
+
     if (!this.isNearPageBottom()) {
       return;
     }
@@ -140,10 +202,14 @@ export class UsersPageComponent {
     const documentHeight = document.documentElement.scrollHeight;
     const viewportBottom = window.scrollY + window.innerHeight;
 
-    return viewportBottom >= documentHeight - LOAD_MORE_THRESHOLD_PX;
+    return viewportBottom >= documentHeight - USERS_PAGE_CONSTANTS.LOAD_MORE_THRESHOLD_PX;
   }
 
   private loadNextPage(): void {
+    if (this.hasActiveFilters()) {
+      return;
+    }
+
     if (this.loading() || this.loadingMore() || this.users().length >= this.total()) {
       return;
     }
@@ -152,7 +218,7 @@ export class UsersPageComponent {
     this.loadMoreErrorMessage.set(null);
 
     this.usersService
-      .getUsers(PAGE_SIZE, this.nextSkip)
+      .getUsers(USERS_PAGE_CONSTANTS.PAGE_SIZE, this.nextSkip)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
@@ -165,9 +231,105 @@ export class UsersPageComponent {
           }, 0);
         },
         error: () => {
-          this.loadMoreErrorMessage.set('Не удалось догрузить список пользователей.');
+          this.loadMoreErrorMessage.set(FILTER_ERROR_MESSAGES.LOAD_MORE);
           this.loadingMore.set(false);
         }
       });
+  }
+
+  private loadFilteredUsers(filters: UsersFilters): Observable<User[]> {
+    // Апи допускает фильтрацию только по одному параметру,
+    // поэтому для нескольких фильтров нужно загрузить пользователей для каждого
+    // фильтра и найти пересечение по id
+    const requests = USERS_FILTER_FIELDS.reduce<{ key: string; request: Observable<User[]> }[]>(
+      (accumulator, filterField) => {
+        const filterValue = normalizeFilterValue(filters[filterField]);
+        const config = USERS_FILTER_CONFIG[filterField];
+
+        if (!filterValue) {
+          return accumulator;
+        }
+
+        const request =
+          config.requestMode === 'search'
+            ? this.usersService.searchAllUsers(filterValue)
+            : this.usersService.filterAllUsers(config.apiKey, filterValue);
+
+        accumulator.push({
+          key: config.apiKey,
+          request
+        });
+
+        return accumulator;
+      },
+      []
+    );
+
+    if (requests.length === 0) {
+      return this.usersService.getAllUsersList();
+    }
+
+    // Используем combineLatest с catchError вместо forkJoin
+    // чтобы один упавший запрос не прерывал все остальные
+    const observables: Observable<User[]>[] = requests.map((req) =>
+      req.request.pipe(
+        catchError(() => {
+          console.error(`Failed to fetch filter: ${req.key}`);
+          return of([] as User[]);
+        })
+      )
+    );
+
+    return combineLatest(observables).pipe(
+      map((resultSets) => intersectUsersByIds(resultSets.filter((set) => set.length > 0)))
+    );
+  }
+
+  private loadUsersForFilters(
+    filters: UsersFilters | null
+  ): Observable<{ users: User[]; total: number; nextSkip: number; shouldTryLoadMore: boolean }> {
+    if (!filters) {
+      return this.usersService.getUsers(USERS_PAGE_CONSTANTS.PAGE_SIZE, 0).pipe(
+        map((response) => ({
+          users: response.users,
+          total: response.total,
+          nextSkip: response.skip + response.limit,
+          shouldTryLoadMore: true
+        }))
+      );
+    }
+
+    return this.loadFilteredUsers(filters).pipe(
+      map((users) => ({
+        users,
+        total: users.length,
+        nextSkip: users.length,
+        shouldTryLoadMore: false
+      }))
+    );
+  }
+
+  private updateFiltersInUrl(filters: UsersFilters | null): void {
+    const queryParams: Record<string, string | null> = {};
+
+    for (const filterField of USERS_FILTER_FIELDS) {
+      queryParams[filterField] = normalizeFilterValue(filters?.[filterField]) || null;
+    }
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams,
+      queryParamsHandling: 'merge'
+    });
+  }
+
+  private getFiltersFromQueryParams(params: ParamMap): UsersFilters | null {
+    const queryValues: Partial<Record<keyof UsersFilters, string>> = {};
+
+    for (const filterField of USERS_FILTER_FIELDS) {
+      queryValues[filterField] = normalizeQueryParam(params.get(filterField));
+    }
+
+    return buildActiveFilters(queryValues);
   }
 }

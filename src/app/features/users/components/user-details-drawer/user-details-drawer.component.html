@@ -8,7 +8,7 @@
       <h2 id="user-details-title" class="user-details-drawer__title">
         {{ selectedUser.firstName }} {{ selectedUser.lastName }}
       </h2>
-      <a class="user-details-drawer__close" [routerLink]="['/dashboard/users']" aria-label="Закрыть детали пользователя">
+      <a class="user-details-drawer__close" [routerLink]="['/dashboard/users']" queryParamsHandling="preserve" aria-label="Закрыть детали пользователя">
         Закрыть
       </a>
     </header>

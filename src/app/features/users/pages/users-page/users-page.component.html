@@ -4,24 +4,33 @@
         <p class="users-page__subtitle">Защищенная страница со списком пользователей из DummyJSON API</p>
     </header>
 
+    <app-users-filters
+        [initialFilters]="activeFilters()"
+        (applyFilters)="applyFilters($event)"
+        (resetFilters)="resetFilters()"
+    />
+
     @if (loading()) {
     <p class="users-page__state">Загрузка пользователей...</p>
     } @else if (errorMessage(); as error) {
     <p class="users-page__state users-page__state--error" role="alert">{{ error }}</p>
+    } @else if (users().length === 0) {
+    <p class="users-page__state">По выбранным параметрам пользователи не найдены.</p>
     } @else {
     <cdk-virtual-scroll-viewport scrollWindow [itemSize]="itemSize" class="users-page__list">
         <a
             *cdkVirtualFor="let user of users(); trackBy: trackByUserId"
             class="users-page__card-link"
             [routerLink]="[user.id]"
+            queryParamsHandling="preserve"
             [class.users-page__card-link--active]="openedUserId() === user.id"
         >
             <article class="users-page__card">
                 <img class="users-page__avatar" [src]="user.image" [alt]="user.firstName + ' ' + user.lastName"/>
                 <div class="users-page__card-content">
-                    <h2 class="users-page__card-name">{{ user.firstName }} {{ user.lastName }}</h2>
+                    <h2 class="users-page__card-name">{{ user.firstName }} {{ user.lastName }}, {{ user.age }}y.o.</h2>
                     <p class="users-page__card-text">{{ user.email }}</p>
-                    <p class="users-page__card-text">{{ user.company.name }} · {{ user.company.title }}</p>
+                    <p class="users-page__card-text">{{ user.company.name }} · {{ user.company.title }} -- {{ user.address.city }}</p>
                 </div>
             </article>
         </a>

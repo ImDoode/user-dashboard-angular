@@ -2,10 +2,10 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 
+import { environment } from '../../../environments/environment';
 import { AuthSession, LoginRequest } from '../models/auth.models';
 
 const SESSION_STORAGE_KEY = 'dashboard_session';
-const LOGIN_URL = 'https://dummyjson.com/user/login';
 
 @Injectable({
   providedIn: 'root'
@@ -21,7 +21,8 @@ export class AuthService {
   });
 
   login(request: LoginRequest): Observable<AuthSession> {
-    return this.http.post<AuthSession>(LOGIN_URL, request).pipe(
+    const loginUrl = `${environment.api.baseUrl}${environment.api.endpoints.auth.login}`;
+    return this.http.post<AuthSession>(loginUrl, request).pipe(
       tap((session) => {
         this.session.set(session);
         localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));

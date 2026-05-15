@@ -1,0 +1,72 @@
+:host {
+  display: block;
+  margin-top: 16px;
+}
+
+.users-filters {
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: #fff;
+  padding: 14px;
+
+  &__grid {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+
+  &__field {
+    display: grid;
+    gap: 6px;
+  }
+
+  &__field-label {
+    font-size: 13px;
+    color: var(--text-muted-color);
+  }
+
+  &__field input,
+  &__field select {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 9px 10px;
+    font: inherit;
+    background: #fff;
+  }
+
+  &__field input:focus-visible,
+  &__field select:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--accent-color) 38%, #fff);
+    outline-offset: 1px;
+  }
+
+  &__actions {
+    margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  &__button {
+    border: 0;
+    border-radius: 10px;
+    background: var(--accent-color);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    padding: 9px 14px;
+    cursor: pointer;
+  }
+
+  &__button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  &__button--secondary {
+    background: color-mix(in srgb, var(--accent-color) 14%, #fff);
+    color: color-mix(in srgb, var(--accent-color) 75%, #111);
+  }
+}

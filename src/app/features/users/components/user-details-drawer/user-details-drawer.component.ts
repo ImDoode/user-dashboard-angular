@@ -11,6 +11,7 @@ import { distinctUntilChanged, map } from 'rxjs';
 
 import { User } from '../../../../core/models/user.models';
 import { UsersService } from '../../../../core/services/users.service';
+import { FILTER_ERROR_MESSAGES } from '../../constants/users.constants';
 
 @Component({
   selector: 'app-user-details-drawer',
@@ -46,7 +47,7 @@ export class UserDetailsDrawerComponent {
     const userId = Number(userIdParam);
 
     if (!userIdParam || !Number.isInteger(userId) || userId <= 0) {
-      this.errorMessage.set('Некорректный идентификатор пользователя.');
+      this.errorMessage.set(FILTER_ERROR_MESSAGES.INVALID_USER_ID);
       this.loading.set(false);
       return;
     }
@@ -63,7 +64,7 @@ export class UserDetailsDrawerComponent {
           this.loading.set(false);
         },
         error: () => {
-          this.errorMessage.set('Не удалось загрузить данные пользователя.');
+          this.errorMessage.set(FILTER_ERROR_MESSAGES.LOAD_USER_DETAILS);
           this.loading.set(false);
         }
       });
