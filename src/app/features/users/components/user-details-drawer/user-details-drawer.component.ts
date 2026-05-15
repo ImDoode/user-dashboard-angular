@@ -9,7 +9,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { distinctUntilChanged, map } from 'rxjs';
 
-import { User } from '../../../../core/models/user.models';
+import { UserDetails } from '../../../../core/models/user.models';
 import { UsersService } from '../../../../core/services/users.service';
 import { FILTER_ERROR_MESSAGES } from '../../constants/users.constants';
 
@@ -25,7 +25,7 @@ export class UserDetailsDrawerComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly user = signal<User | null>(null);
+  readonly user = signal<UserDetails | null>(null);
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
 

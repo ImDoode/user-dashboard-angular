@@ -3,66 +3,29 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 
 import { environment } from '../../../environments/environment';
-import { User } from '../models/user.models';
+import { USER_LIST_SELECT_FIELDS, UserListItem } from '../models/user.models';
 import { UsersService } from './users.service';
 import { FILTER_KEYS } from '../../features/users/constants/users.constants';
 
-function buildUser(id: number, name: string): User {
+function buildUser(id: number, name: string): UserListItem {
   return {
     id,
     firstName: name,
     lastName: 'User',
-    maidenName: 'User',
     age: 30,
     gender: 'female',
     email: `${name.toLowerCase()}@example.com`,
-    phone: '+1 555 0100',
-    username: `${name.toLowerCase()}.user`,
-    birthDate: '1995-01-01',
     image: 'avatar.png',
-    bloodGroup: 'A+',
-    height: 170,
-    weight: 60,
-    eyeColor: 'brown',
-    hair: { color: 'brown', type: 'straight' },
-    ip: '127.0.0.1',
     address: {
       address: 'Main street 1',
       city: 'Boston',
-      state: 'MA',
       stateCode: 'MA',
-      postalCode: '02108',
-      coordinates: { lat: 42.0, lng: -71.0 },
-      country: 'United States'
-    },
-    macAddress: '00:00:00:00:00:00',
-    university: 'MIT',
-    bank: {
-      cardExpire: '12/28',
-      cardNumber: '1234',
-      cardType: 'Visa',
-      currency: 'USD',
-      iban: 'IBAN'
+      postalCode: '02108'
     },
     company: {
-      department: 'Engineering',
       name: 'Acme',
-      title: 'Developer',
-      address: {
-        address: 'Work street 1',
-        city: 'Boston',
-        state: 'MA',
-        stateCode: 'MA',
-        postalCode: '02108',
-        coordinates: { lat: 42.0, lng: -71.0 },
-        country: 'United States'
-      }
-    },
-    ein: '11-1111111',
-    ssn: '111-11-1111',
-    userAgent: 'test-agent',
-    crypto: { coin: 'BTC', wallet: 'wallet', network: 'network' },
-    role: 'user'
+      title: 'Developer'
+    }
   };
 }
 
@@ -77,7 +40,7 @@ describe('UsersService', () => {
     const service = TestBed.inject(UsersService);
     const http = TestBed.inject(HttpTestingController);
 
-    let users: User[] | undefined;
+    let users: UserListItem[] | undefined;
 
     service.filterAllUsers(FILTER_KEYS.CITY, ' Boston ').subscribe((value) => {
       users = value;
@@ -88,7 +51,8 @@ describe('UsersService', () => {
       candidate.params.get('key') === FILTER_KEYS.CITY &&
       candidate.params.get('value') === 'Boston' &&
       candidate.params.get('limit') === '50' &&
-      candidate.params.get('skip') === '0'
+      candidate.params.get('skip') === '0' &&
+      candidate.params.get('select') === USER_LIST_SELECT_FIELDS.join(',')
     );
 
     request.flush({
@@ -106,7 +70,7 @@ describe('UsersService', () => {
     const service = TestBed.inject(UsersService);
     const http = TestBed.inject(HttpTestingController);
 
-    let users: User[] | undefined;
+    let users: UserListItem[] | undefined;
 
     service.searchAllUsers('  Jane ').subscribe((value) => {
       users = value;
@@ -116,7 +80,8 @@ describe('UsersService', () => {
       candidate.url === `${environment.api.baseUrl}${environment.api.endpoints.users.search}` &&
       candidate.params.get('q') === 'Jane' &&
       candidate.params.get('limit') === '50' &&
-      candidate.params.get('skip') === '0'
+      candidate.params.get('skip') === '0' &&
+      candidate.params.get('select') === USER_LIST_SELECT_FIELDS.join(',')
     );
 
     request.flush({
@@ -134,7 +99,7 @@ describe('UsersService', () => {
     const service = TestBed.inject(UsersService);
     const http = TestBed.inject(HttpTestingController);
 
-    let responseUsers: User[] | undefined;
+    let responseUsers: UserListItem[] | undefined;
 
     service.getUsers(20, 40).subscribe((response) => {
       responseUsers = response.users;
@@ -143,7 +108,8 @@ describe('UsersService', () => {
     const request = http.expectOne((candidate) =>
       candidate.url === `${environment.api.baseUrl}${environment.api.endpoints.users.list}` &&
       candidate.params.get('limit') === '20' &&
-      candidate.params.get('skip') === '40'
+      candidate.params.get('skip') === '40' &&
+      candidate.params.get('select') === USER_LIST_SELECT_FIELDS.join(',')
     );
 
     request.flush({
@@ -161,7 +127,7 @@ describe('UsersService', () => {
     const service = TestBed.inject(UsersService);
     const http = TestBed.inject(HttpTestingController);
 
-    let users: User[] | undefined;
+    let users: UserListItem[] | undefined;
 
     service.getAllUsersList().subscribe((value) => {
       users = value;
@@ -170,7 +136,8 @@ describe('UsersService', () => {
     const firstRequest = http.expectOne((candidate) =>
       candidate.url === `${environment.api.baseUrl}${environment.api.endpoints.users.list}` &&
       candidate.params.get('limit') === '50' &&
-      candidate.params.get('skip') === '0'
+      candidate.params.get('skip') === '0' &&
+      candidate.params.get('select') === USER_LIST_SELECT_FIELDS.join(',')
     );
 
     firstRequest.flush({
@@ -183,7 +150,8 @@ describe('UsersService', () => {
     const secondRequest = http.expectOne((candidate) =>
       candidate.url === `${environment.api.baseUrl}${environment.api.endpoints.users.list}` &&
       candidate.params.get('limit') === '50' &&
-      candidate.params.get('skip') === '50'
+      candidate.params.get('skip') === '50' &&
+      candidate.params.get('select') === USER_LIST_SELECT_FIELDS.join(',')
     );
 
     secondRequest.flush({
