@@ -62,11 +62,33 @@ npm test -- --watch=false
 npm run lint
 ```
 
+Сборка под GitHub Pages:
+
+```bash
+npm run build:pages
+```
+
+Если имя репозитория изменится, локально передай свой `base href` явно:
+
+```bash
+npm run build -- --base-href /<repo-name>/
+```
+
 Полная локальная проверка качества:
 
 ```bash
 npm run check
 ```
+
+## GitHub Pages CI/CD
+
+Для проекта настроен workflow [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml), который:
+
+- запускается при push в `master` и вручную через `workflow_dispatch`;
+- устанавливает зависимости через `npm ci`;
+- прогоняет `npm run check`;
+- собирает production-версию Angular-приложения с `base href`, вычисленным из имени GitHub-репозитория;
+- публикует содержимое `dist/user-dashboard-angular/browser` в GitHub Pages.
 
 ## Структура проекта
 
